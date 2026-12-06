@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor #222222
+skinparam ActivityBorderColor #222222
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #222222
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityFontColor #000000
+
+start
+:Tác vụ nền chạy mỗi 5 phút;
+:Tìm đơn Chờ xác nhận\nđã đến giờ của khung sớm nhất;
+if (Có đơn quá hạn?) then (không)
+  :Ghi log và chờ lần chạy sau;
+  stop
+else (có)
+  :Với từng đơn:\nchuyển Đã hủy,\ngiải phóng khung giờ;
+  :Lý do: tự hủy\ndo quá hạn xác nhận;
+  :Gửi email thông báo;
+  :Ghi log số đơn đã hủy;
+  stop
+endif
+@enduml

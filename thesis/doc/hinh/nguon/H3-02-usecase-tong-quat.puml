@@ -1,0 +1,99 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 13
+skinparam nodesep 5
+skinparam ranksep 5
+skinparam usecaseBorderColor #222222
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam usecaseFontColor #000000
+skinparam actorBorderColor #222222
+skinparam actorBackgroundColor #FFFFFF
+skinparam arrowColor #222222
+skinparam rectangleBorderColor #222222
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam rectangleFontSize 14
+
+actor "Khách vãng lai" as G
+actor "Khách hàng" as C
+actor "Nhân viên" as NV
+actor "Quản trị viên" as QT
+actor "Hệ thống" as HT
+C -up-|> G
+QT -up-|> NV
+
+rectangle "Website quản lý sân bóng đá mini" {
+  usecase "UC01\nĐăng ký" as UC01
+  usecase "UC05\nXem thông tin sân" as UC05
+  usecase "UC06\nXem lịch trống" as UC06
+  usecase "UC02\nĐăng nhập" as UC02
+  usecase "UC03\nQuên mật khẩu" as UC03
+  usecase "UC04\nQuản lý hồ sơ" as UC04
+  usecase "UC07\nĐặt sân trực tuyến" as UC07
+  usecase "UC08\nXem lịch sử đặt sân" as UC08
+  usecase "UC09\nHủy đặt sân" as UC09
+
+  usecase "UC10\nXác nhận /\ntừ chối đơn" as UC10
+  usecase "UC11\nĐặt sân tại quầy" as UC11
+  usecase "UC12\nNhận sân" as UC12
+  usecase "UC13\nThanh toán và\nlập hóa đơn" as UC13
+  usecase "UC14\nQuản lý loại sân" as UC14
+  usecase "UC15\nQuản lý sân" as UC15
+  usecase "UC16\nQuản lý khung giờ" as UC16
+  usecase "UC17\nQuản lý tài khoản" as UC17
+  usecase "UC18\nCấu hình hệ thống" as UC18
+  usecase "UC19\nThống kê doanh thu" as UC19
+  usecase "Xuất Excel" as XL
+  usecase "UC20\nTự hủy đơn quá hạn" as UC20
+
+  UC01 -[hidden]down- UC05
+  UC05 -[hidden]down- UC06
+  UC06 -[hidden]down- UC02
+  UC02 -[hidden]down- UC03
+  UC03 -[hidden]down- UC04
+  UC04 -[hidden]down- UC07
+  UC07 -[hidden]down- UC08
+  UC08 -[hidden]down- UC09
+
+  UC10 -[hidden]down- UC11
+  UC11 -[hidden]down- UC12
+  UC12 -[hidden]down- UC13
+  UC13 -[hidden]down- UC14
+  UC14 -[hidden]down- UC15
+  UC15 -[hidden]down- UC16
+  UC16 -[hidden]down- UC17
+  UC17 -[hidden]down- UC18
+  UC18 -[hidden]down- UC19
+  UC19 -[hidden]down- XL
+  XL -[hidden]down- UC20
+
+  UC01 -[hidden]right- UC10
+}
+
+G -left-> UC01
+G -left-> UC05
+G -left-> UC06
+C -left-> UC02
+C -left-> UC03
+C -left-> UC04
+C -left-> UC07
+C -left-> UC08
+C -left-> UC09
+NV -right-> UC02
+NV -right-> UC09
+NV -right-> UC10
+NV -right-> UC11
+NV -right-> UC12
+NV -right-> UC13
+QT -right-> UC14
+QT -right-> UC15
+QT -right-> UC16
+QT -right-> UC17
+QT -right-> UC18
+QT -right-> UC19
+HT -right-> UC20
+
+UC07 ..> UC06 : <<include>>
+XL ..> UC19 : <<extend>>
+@enduml

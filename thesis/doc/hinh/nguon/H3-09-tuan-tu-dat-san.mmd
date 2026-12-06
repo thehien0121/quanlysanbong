@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor KH as Khách hàng
+    participant FE as React
+    participant SV as DatSanService
+    participant DB as MySQL
+    KH->>FE: Chọn ngày
+    FE->>SV: GET lịch sân
+    SV->>DB: Sân, khung giờ,<br/>đơn còn hiệu lực
+    SV-->>FE: Lưới trống,<br/>đã đặt, đã qua
+    KH->>FE: Chọn sân, khung,<br/>bấm Đặt
+    FE->>SV: POST đặt sân
+    SV->>DB: Kiểm tra BR02, BR03,<br/>mở transaction
+    alt Khung đã có người đặt
+        SV-->>FE: 409 xung đột
+        FE-->>KH: Báo khung vừa được đặt
+    else Còn trống
+        SV->>DB: Lưu đơn Chờ xác nhận.<br/>Chỉ mục duy nhất chặn trùng
+        SV-->>FE: 201, mã đơn,<br/>gửi email
+        FE-->>KH: Thành công,<br/>thông tin chuyển khoản
+    end

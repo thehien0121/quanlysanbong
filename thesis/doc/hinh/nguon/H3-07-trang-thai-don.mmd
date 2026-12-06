@@ -1,0 +1,21 @@
+stateDiagram-v2
+    direction TB
+    [*] --> ChoXacNhan: Khách đặt online
+    [*] --> DaXacNhan: Đặt tại quầy
+    ChoXacNhan --> DaXacNhan: Nhân viên xác nhận
+    ChoXacNhan --> DaHuy: Từ chối / khách hủy / quá hạn
+    DaXacNhan --> DaHuy: Hủy khi còn đủ giờ
+    DaXacNhan --> DaNhanSan: Nhận sân
+    DaXacNhan --> KhongDen: Quá giờ, khách không đến
+    DaXacNhan --> HoanThanh: Nhận sân và thanh toán
+    DaNhanSan --> HoanThanh: Thanh toán, lập hóa đơn
+    DaHuy --> [*]
+    KhongDen --> [*]
+    HoanThanh --> [*]
+
+    state "Chờ xác nhận" as ChoXacNhan
+    state "Đã xác nhận" as DaXacNhan
+    state "Đã nhận sân" as DaNhanSan
+    state "Hoàn thành" as HoanThanh
+    state "Đã hủy" as DaHuy
+    state "Không đến" as KhongDen

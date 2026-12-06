@@ -1,0 +1,36 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor #222222
+skinparam ActivityBorderColor #222222
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #222222
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityFontColor #000000
+skinparam SwimlaneBorderColor #222222
+skinparam SwimlaneTitleFontColor #000000
+skinparam SwimlaneTitleFontSize 15
+
+|Khách hàng|
+start
+:Gọi điện, cho biết\nngày, giờ và loại sân;
+
+|Nhân viên quầy|
+:Mở bảng tính,\ntìm sân còn trống;
+if (Còn trống?) then (Còn)
+  :Ghi tên, số điện thoại\nvà báo lại cho khách;
+else (Hết)
+  :Đề xuất khung giờ\nhoặc sân khác;
+  stop
+endif
+
+|Khách hàng|
+:Đến sân đúng giờ;
+
+|Nhân viên quầy|
+:Đối chiếu bảng tính\nvà giao sân;
+:Thu tiền khi\nkết thúc trận;
+stop
+@enduml

@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor NV as Nhân viên
+    participant FE as React
+    participant SV as DatSanService
+    participant DB as MySQL
+    NV->>FE: Mở đơn chờ xác nhận
+    FE->>SV: GET đơn theo trạng thái
+    SV-->>FE: Danh sách phân trang
+    NV->>FE: Chọn xác nhận hoặc từ chối
+    alt Xác nhận
+        NV->>FE: Nhập tiền cọc,<br/>bấm Xác nhận
+        FE->>SV: POST xác nhận
+        SV->>DB: Đã xác nhận, cọc hợp lệ,<br/>lưu người xử lý
+        SV-->>FE: 200, gửi email xác nhận
+    else Từ chối
+        NV->>FE: Nhập lý do,<br/>bấm Từ chối
+        FE->>SV: POST từ chối
+        SV->>DB: Đã hủy,<br/>giải phóng khung giờ
+        SV-->>FE: 200, gửi email từ chối
+    end

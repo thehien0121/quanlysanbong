@@ -26,3 +26,12 @@ backend/QuanLySanBong.Api/wwwroot/uploads/**
 Thumbs.db
 .idea/
 *.log
+
+# Tài liệu môn học (của trường, dung lượng lớn – không đưa lên repo)
+plan/00-docs/
+
+# Tệp tạm khi soạn báo cáo
+~$*
+__pycache__/
+*.pyc
+thesis/doc/hinh/_chup/

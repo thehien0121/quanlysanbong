@@ -1,0 +1,39 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor #222222
+skinparam ActivityBorderColor #222222
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #222222
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityFontColor #000000
+
+start
+:Bấm Hủy đơn,\nnhập lý do;
+if (Người hủy?) then (Khách hàng)
+  if (Đơn của khách này?) then (không)
+    :Từ chối:\nkhông có quyền;
+    stop
+  else (có)
+  endif
+else (Nhân viên / quản trị)
+endif
+if (Chờ xác nhận\nhoặc Đã xác nhận?) then (không)
+  :Từ chối: không hủy được\nở trạng thái này;
+  stop
+else (có)
+endif
+if (Khách tự hủy?) then (có)
+  if (Còn đủ giờ\nđược hủy?) then (không)
+    :Từ chối: quá hạn hủy,\nhiện số điện thoại sân;
+    stop
+  else (có)
+  endif
+else (không)
+endif
+:Chuyển Đã hủy,\ngiải phóng khung giờ,\nlưu người hủy và lý do;
+:Gửi email thông báo hủy;
+stop
+@enduml

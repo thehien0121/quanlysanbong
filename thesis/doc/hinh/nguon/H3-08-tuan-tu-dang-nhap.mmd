@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor ND as Người dùng
+    participant FE as React
+    participant SV as AuthService
+    participant DB as MySQL
+    ND->>FE: Nhập email,<br/>mật khẩu
+    FE->>SV: POST đăng nhập
+    SV->>DB: Kiểm tra tài khoản,<br/>mật khẩu, khóa
+    alt Sai hoặc bị khóa
+        SV-->>FE: 400 hoặc 401
+        FE-->>ND: Báo lỗi
+    else Hợp lệ
+        SV->>DB: Lưu JWT 15 phút<br/>và refresh token
+        SV-->>FE: 200, cookie HttpOnly
+        FE-->>ND: Vào trang<br/>theo vai trò
+    end
+    Note over FE,SV: Token hết hạn
+    FE->>SV: POST làm mới token
+    SV->>DB: Thu hồi token cũ,<br/>tạo token mới
+    SV-->>FE: Access token mới
+    FE->>SV: Gửi lại yêu cầu

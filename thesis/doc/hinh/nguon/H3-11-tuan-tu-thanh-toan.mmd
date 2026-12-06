@@ -1,0 +1,13 @@
+sequenceDiagram
+    actor NV as Nhân viên
+    participant FE as React
+    participant SV as HoaDonService
+    participant DB as MySQL
+    NV->>FE: Mở đơn,<br/>bấm Thanh toán
+    FE-->>NV: Tổng tiền, cọc,<br/>số còn phải trả
+    NV->>FE: Chọn hình thức,<br/>xác nhận
+    FE->>SV: POST thanh toán
+    SV->>DB: Kiểm tra đơn, lưu hóa đơn<br/>còn trả = tổng − cọc
+    SV->>DB: Đơn Hoàn thành,<br/>sinh mã hóa đơn
+    SV-->>FE: 201, hóa đơn
+    FE-->>NV: Trang hóa đơn,<br/>cho phép in

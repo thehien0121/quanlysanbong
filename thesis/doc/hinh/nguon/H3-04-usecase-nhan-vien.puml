@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam nodesep 6
+skinparam ranksep 6
+skinparam usecaseBorderColor #222222
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam usecaseFontColor #000000
+skinparam actorBorderColor #222222
+skinparam actorBackgroundColor #FFFFFF
+skinparam arrowColor #222222
+skinparam rectangleBorderColor #222222
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam rectangleFontSize 14
+
+actor "Nhân viên" as NV
+
+rectangle "Phân hệ nhân viên" {
+  usecase "UC02\nĐăng nhập" as UC02
+  usecase "UC04\nQuản lý hồ sơ" as UC04
+  usecase "UC09\nHủy đặt sân" as UC09
+  usecase "UC10\nXác nhận /\ntừ chối đơn" as UC10
+  usecase "UC11\nĐặt sân tại quầy" as UC11
+  usecase "UC12\nNhận sân" as UC12
+  usecase "UC13\nThanh toán và\nlập hóa đơn" as UC13
+  UC02 -[hidden]down- UC04
+  UC04 -[hidden]down- UC09
+  UC09 -[hidden]down- UC10
+  UC10 -[hidden]down- UC11
+  UC11 -[hidden]down- UC12
+  UC12 -[hidden]down- UC13
+}
+
+NV -right-> UC02
+NV -right-> UC04
+NV -right-> UC09
+NV -right-> UC10
+NV -right-> UC11
+NV -right-> UC12
+NV -right-> UC13
+@enduml
