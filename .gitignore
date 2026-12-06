@@ -35,3 +35,6 @@ plan/00-docs/
 __pycache__/
 *.pyc
 thesis/doc/hinh/_chup/
+
+# Tài liệu kế hoạch nội bộ (không đưa lên GitHub)
+plan/
