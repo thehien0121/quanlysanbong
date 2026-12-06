@@ -1,0 +1,19 @@
+# Bản DEMO / TRIỂN KHAI:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Website: http://localhost:8080 (nginx phục vụ React, proxy /api, /uploads, /swagger sang api)
+services:
+  api:
+    build:
+      target: prod
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      BatSwagger: "true"   # bật Swagger để demo/báo cáo
+      FrontendUrl: http://localhost:8080
+    volumes:
+      - uploads:/app/wwwroot/uploads
+
+  web:
+    build:
+      target: prod
+    ports:
+      - "8080:80"

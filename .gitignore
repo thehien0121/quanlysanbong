@@ -1,0 +1,28 @@
+# Bí mật
+.env
+.env.local
+*.env.local
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Node / Vite
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Ảnh upload (giữ thư mục)
+backend/QuanLySanBong.Api/wwwroot/uploads/**
+!backend/QuanLySanBong.Api/wwwroot/uploads/.gitkeep
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.log

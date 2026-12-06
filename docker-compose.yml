@@ -1,0 +1,61 @@
+# Cấu hình chung. Chạy dev: `docker compose up -d --build` (tự gộp docker-compose.override.yml)
+# Chạy bản demo: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+name: quanlysanbong
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    # Truyền cấu hình qua dòng lệnh: file my.cnf mount từ ổ Windows bị MySQL bỏ qua (world-writable)
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+07:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Thieu MYSQL_ROOT_PASSWORD trong .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-quanlysanbong}
+      MYSQL_USER: ${MYSQL_USER:-quanlysanbong}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Thieu MYSQL_PASSWORD trong .env}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      ConnectionStrings__MacDinh: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-quanlysanbong};User=${MYSQL_USER:-quanlysanbong};Password=${MYSQL_PASSWORD};"
+      Jwt__Key: ${JWT_KEY:?Thieu JWT_KEY trong .env}
+      Email__DiaChiGui: ${EMAIL_DIA_CHI_GUI:-}
+      Email__MatKhau: ${EMAIL_MAT_KHAU:-}
+      Seed__MatKhau: ${SEED_MAT_KHAU:-}
+    volumes:
+      # Khóa DataProtection (dùng cho token đặt lại mật khẩu) – giữ lại khi tạo lại container
+      - dp-keys:/root/.aspnet/DataProtection-Keys
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+
+volumes:
+  mysql-data:
+  uploads:
+  dp-keys:

@@ -1,0 +1,10 @@
+# Chuẩn hóa xuống dòng LF (file chạy trong container Linux: Dockerfile, .sh, nginx.conf…)
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.xlsx binary
+*.pdf binary

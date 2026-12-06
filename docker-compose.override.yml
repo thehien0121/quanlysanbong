@@ -1,0 +1,40 @@
+# Môi trường PHÁT TRIỂN – Docker tự gộp file này khi chạy `docker compose up`.
+# Mã nguồn được mount vào container: sửa code là tự nạp lại (dotnet watch / Vite HMR).
+services:
+  mysql:
+    ports:
+      - "3308:3306"   # 3308 để không trùng MySQL của Laragon; HeidiSQL kết nối localhost:3308
+
+  api:
+    build:
+      target: dev
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_USE_POLLING_FILE_WATCHER: "1"   # bắt buộc: mount từ ổ Windows vào WSL2 không phát sự kiện sửa file
+      FrontendUrl: http://localhost:5173
+    ports:
+      - "5000:8080"   # Swagger: http://localhost:5000/swagger
+    volumes:
+      - ./backend/QuanLySanBong.Api:/src/QuanLySanBong.Api
+      - api-bin:/src/QuanLySanBong.Api/bin
+      - api-obj:/src/QuanLySanBong.Api/obj
+      - nuget-cache:/root/.nuget/packages
+      - uploads:/src/QuanLySanBong.Api/wwwroot/uploads
+
+  web:
+    build:
+      target: dev
+    environment:
+      API_URL: http://api:8080
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"   # Website: http://localhost:5173
+    volumes:
+      - ./frontend/quanlysanbong-web:/app
+      - web-node-modules:/app/node_modules
+
+volumes:
+  api-bin:
+  api-obj:
+  nuget-cache:
+  web-node-modules:
