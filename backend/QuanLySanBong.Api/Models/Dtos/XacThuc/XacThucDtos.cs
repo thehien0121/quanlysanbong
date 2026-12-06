@@ -32,13 +32,6 @@ public class DangNhapRequest
     public string MatKhau { get; set; } = string.Empty;
 }
 
-public class GuiEmailThuRequest
-{
-    [Required(ErrorMessage = "Vui lòng nhập email nhận")]
-    [EmailAddress(ErrorMessage = "Email không hợp lệ")]
-    public string Den { get; set; } = string.Empty;
-}
-
 public record NguoiDungDto(int Id, string HoTen, string Email, string? SoDienThoai, IReadOnlyList<string> VaiTro);
 
 public record DangNhapResponse(string AccessToken, DateTime HetHan, NguoiDungDto NguoiDung);

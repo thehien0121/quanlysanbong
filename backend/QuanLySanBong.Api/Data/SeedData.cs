@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuanLySanBong.Api.Common;
 using QuanLySanBong.Api.Models.Entities;
+using QuanLySanBong.Api.Services;
 
 namespace QuanLySanBong.Api.Data;
 
@@ -17,9 +18,10 @@ public static class SeedData
         var db = services.GetRequiredService<AppDbContext>();
         var roleManager = services.GetRequiredService<RoleManager<VaiTro>>();
         var userManager = services.GetRequiredService<UserManager<NguoiDung>>();
+        var dongHo = services.GetRequiredService<IDongHo>();
 
         await TaoVaiTroAsync(roleManager);
-        await TaoTaiKhoanAsync(db, userManager, config["Seed:MatKhau"], logger);
+        await TaoTaiKhoanAsync(db, userManager, config["Seed:MatKhau"], logger, dongHo);
         await TaoSanVaKhungGioAsync(db);
         await TaoCauHinhAsync(db);
     }
@@ -34,7 +36,7 @@ public static class SeedData
     }
 
     private static async Task TaoTaiKhoanAsync(AppDbContext db, UserManager<NguoiDung> userManager,
-        string? matKhau, ILogger logger)
+        string? matKhau, ILogger logger, IDongHo dongHo)
     {
         if (string.IsNullOrWhiteSpace(matKhau))
         {
@@ -60,7 +62,7 @@ public static class SeedData
                 EmailConfirmed = true,
                 HoTen = tk.HoTen,
                 PhoneNumber = tk.Sdt,
-                NgayTao = DateTime.Now,
+                NgayTao = dongHo.BayGio,
             };
             var ketQua = await userManager.CreateAsync(nguoiDung, matKhau);
             if (!ketQua.Succeeded)
@@ -132,6 +134,7 @@ public static class SeedData
             ("GioDongCua", "22:00", "Giờ đóng cửa (HH:mm)"),
             ("SoGioDuocHuy", "2", "Khách được tự hủy nếu còn ít nhất số giờ này trước giờ đá"),
             ("SoNgayDatTruocToiDa", "14", "Số ngày tối đa được đặt trước"),
+            ("SoDonChoToiDa", "3", "Số đơn chờ xác nhận tối đa của một khách"),
             ("NganHang", "Vietcombank", "Ngân hàng nhận tiền cọc"),
             ("SoTaiKhoan", "999999", "Số tài khoản nhận tiền cọc"),
             ("ChuTaiKhoan", "CHU SAN BONG TH", "Tên chủ tài khoản"),

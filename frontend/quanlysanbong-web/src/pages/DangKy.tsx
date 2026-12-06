@@ -7,19 +7,16 @@ import { xacThucApi } from '@/api/xacThucApi'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { ThongBao } from '@/components/ui/ThongBao'
+import { matKhauMoiSchema, soDienThoaiSchema, hoTenSchema } from '@/schemas/matKhau'
 import { layThongBaoLoi } from '@/utils/loi'
 
 // Quy tắc khớp với validate phía API (DangKyRequest + cấu hình mật khẩu Identity)
 const schema = z
   .object({
-    hoTen: z.string().trim().min(2, 'Họ tên từ 2 đến 100 ký tự').max(100, 'Họ tên từ 2 đến 100 ký tự'),
+    hoTen: hoTenSchema,
     email: z.email('Email không hợp lệ').max(100, 'Email tối đa 100 ký tự'),
-    soDienThoai: z.string().regex(/^0\d{9}$/, 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0'),
-    matKhau: z
-      .string()
-      .min(8, 'Mật khẩu tối thiểu 8 ký tự')
-      .regex(/[a-z]/, 'Mật khẩu phải có ít nhất một chữ cái thường')
-      .regex(/\d/, 'Mật khẩu phải có ít nhất một chữ số'),
+    soDienThoai: soDienThoaiSchema,
+    matKhau: matKhauMoiSchema,
     nhapLaiMatKhau: z.string(),
   })
   .refine((d) => d.matKhau === d.nhapLaiMatKhau, {
@@ -60,7 +57,11 @@ export function DangKy() {
         Nếu bạn từng đặt sân tại quầy, hãy dùng đúng số điện thoại đó để xem lại lịch sử đặt sân.
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200"
+      >
         {loiMayChu && <ThongBao loai="loi">{loiMayChu}</ThongBao>}
 
         <Input nhan="Họ tên" autoComplete="name" loi={errors.hoTen?.message} {...register('hoTen')} />

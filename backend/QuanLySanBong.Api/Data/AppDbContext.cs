@@ -8,11 +8,14 @@ namespace QuanLySanBong.Api.Data;
 public class AppDbContext : IdentityDbContext<NguoiDung, VaiTro, int>
 {
     private readonly INguoiDungHienTai? _nguoiDungHienTai;
+    private readonly IDongHo? _dongHo;
 
-    public AppDbContext(DbContextOptions<AppDbContext> options, INguoiDungHienTai? nguoiDungHienTai = null)
+    public AppDbContext(DbContextOptions<AppDbContext> options, INguoiDungHienTai? nguoiDungHienTai = null,
+        IDongHo? dongHo = null)
         : base(options)
     {
         _nguoiDungHienTai = nguoiDungHienTai;
+        _dongHo = dongHo;
     }
 
     public DbSet<RefreshToken> RefreshToken => Set<RefreshToken>();
@@ -47,7 +50,7 @@ public class AppDbContext : IdentityDbContext<NguoiDung, VaiTro, int>
     /// <summary>Tự gán NgayTao/NguoiTaoId khi thêm và NgayCapNhat/NguoiCapNhatId khi sửa.</summary>
     private void GanThongTinTheoDoi()
     {
-        var bayGio = DateTime.Now;
+        var bayGio = _dongHo?.BayGio ?? DateTime.UtcNow.AddHours(7);
         var nguoiDungId = _nguoiDungHienTai?.Id;
 
         foreach (var entry in ChangeTracker.Entries<ICoThongTinTheoDoi>())

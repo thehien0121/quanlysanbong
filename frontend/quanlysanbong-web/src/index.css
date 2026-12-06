@@ -21,3 +21,31 @@
     @apply bg-slate-50 text-slate-800 antialiased;
   }
 }
+
+@layer base {
+  /* Focus rõ ràng cho điều hướng bằng bàn phím (WCAG 2.4.7) */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+  /* Tôn trọng người dùng tắt hiệu ứng chuyển động */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Quy ước giao diện (step 01): bo góc rounded-lg (ô nhập/nút), rounded-xl (thẻ, bảng, modal);
+   thẻ: bg-white shadow-sm ring-1 ring-slate-200; chữ bảng 14px, tiêu đề cột 12px in hoa;
+   badge trạng thái: nền -100 + chữ -900; vùng chạm ≥ 44px trên điện thoại (max-sm:min-h-11). */

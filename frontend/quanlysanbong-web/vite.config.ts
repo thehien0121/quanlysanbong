@@ -12,6 +12,20 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Tách thư viện lớn để cache riêng; recharts chỉ tải khi vào trang Thống kê
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-vendor')) return 'recharts'
+          if (id.includes('date-fns')) return 'date-fns'
+          if (/node_modules\/(react|react-dom|react-router|scheduler)\//.test(id)) return 'react'
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { RouterProvider } from 'react-router'
+import { Toaster } from 'sonner'
 import { xacThucApi } from '@/api/xacThucApi'
 import { LoadingScreen } from '@/components/ui/Spinner'
 import { router } from '@/routes/router'
@@ -18,5 +19,10 @@ export default function App() {
   }, [])
 
   if (!daKhoiTao) return <LoadingScreen />
-  return <RouterProvider router={router} />
+  return (
+    <>
+      <RouterProvider router={router} />
+      <Toaster richColors closeButton position="top-right" />
+    </>
+  )
 }

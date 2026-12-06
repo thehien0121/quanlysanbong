@@ -19,6 +19,10 @@ public class XuLyLoiMiddleware(RequestDelegate next, ILogger<XuLyLoiMiddleware> 
         {
             await GhiLoiAsync(context, ex.MaTrangThai, ex.Message);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (ex.LaTrungKhoa())
+        {
+            await GhiLoiAsync(context, StatusCodes.Status409Conflict, "Dữ liệu bị trùng, vui lòng tải lại và thử lại");
+        }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
             // Client đã hủy request – không cần phản hồi

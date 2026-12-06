@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -13,6 +14,7 @@ using QuanLySanBong.Api.Middleware;
 using QuanLySanBong.Api.Models.Entities;
 using QuanLySanBong.Api.Options;
 using QuanLySanBong.Api.Services;
+using QuanLySanBong.Api.Services.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -72,6 +74,8 @@ builder.Services
         };
     });
 builder.Services.AddAuthorization();
+// Liên kết đặt lại mật khẩu có hiệu lực 30 phút (TK2)
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromMinutes(30));
 
 // ---------- Controllers + JSON + lỗi validate ----------
 builder.Services
@@ -125,14 +129,61 @@ if (batSwagger)
 // ---------- CORS (cho trường hợp chạy frontend khác origin) ----------
 var corsOrigins = config.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
-    p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+    p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders("Content-Disposition")));
 
 // ---------- Dịch vụ của ứng dụng (DI) ----------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<INguoiDungHienTai, NguoiDungHienTai>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IQuanLyTaiKhoanService, QuanLyTaiKhoanService>();
+builder.Services.AddScoped<ILoaiSanService, LoaiSanService>();
+builder.Services.AddScoped<IKhungGioService, KhungGioService>();
+builder.Services.AddScoped<ILuuTruAnhService, LuuTruAnhService>();
+builder.Services.AddScoped<ISanCongKhaiService, SanCongKhaiService>();
+builder.Services.AddScoped<ILichSanService, LichSanService>();
+builder.Services.AddScoped<QuanLySanBong.Api.Services.DatSan.DatSanChung>();
+builder.Services.AddScoped<QuanLySanBong.Api.Services.DatSan.IDatSanService, QuanLySanBong.Api.Services.DatSan.DatSanService>();
+builder.Services.AddScoped<QuanLySanBong.Api.Services.DatSan.IXuLyDatSanService, QuanLySanBong.Api.Services.DatSan.XuLyDatSanService>();
+builder.Services.AddScoped<QuanLySanBong.Api.Services.DatSan.IQuanLyDatSanService, QuanLySanBong.Api.Services.DatSan.QuanLyDatSanService>();
+builder.Services.AddScoped<IKhachHangService, KhachHangService>();
+builder.Services.AddScoped<IThongKeService, ThongKeService>();
+builder.Services.AddScoped<IHoaDonService, HoaDonService>();
+builder.Services.AddScoped<IThongKeKhoangService, ThongKeKhoangService>();
+builder.Services.AddScoped<IXuatExcelService, XuatExcelService>();
+builder.Services.AddScoped<IQuanLySanService, QuanLySanService>();
+builder.Services.AddScoped<IQuanLyCauHinhService, QuanLyCauHinhService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddSingleton<IDongHo, DongHo>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ICauHinhService, CauHinhService>();
+builder.Services.AddSingleton<IHangDoiEmail, HangDoiEmail>();
+builder.Services.AddHostedService<GuiEmailNenService>();
+builder.Services.AddHostedService<QuanLySanBong.Api.Services.Nen.TuHuyDonQuaHanService>();
+
+// ---------- Giới hạn tần suất theo IP (chống dò mật khẩu / spam) ----------
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    void Them(string ten, int soLan) => o.AddPolicy(ten, ctx =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            $"{ten}:{ctx.Connection.RemoteIpAddress}",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = soLan, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    Them("dang-nhap", 10);
+    Them("quen-mat-khau", 3);
+    Them("dang-ky", 5);
+    o.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        ctx.HttpContext.Response.ContentType = "application/problem+json";
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            status = 429,
+            title = "Thao tác quá nhanh",
+            detail = "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút."
+        }, ct);
+    };
+});
 
 var app = builder.Build();
 
@@ -156,7 +207,9 @@ if (batSwagger)
 }
 
 app.UseStaticFiles(); // phục vụ /uploads/... (ảnh sân)
+app.UseRouting();
 app.UseCors("Frontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

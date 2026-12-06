@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using QuanLySanBong.Api.Common;
+using QuanLySanBong.Api.Models.Dtos.TaiKhoan;
 using QuanLySanBong.Api.Models.Dtos.XacThuc;
 using QuanLySanBong.Api.Services;
 
@@ -9,16 +11,14 @@ namespace QuanLySanBong.Api.Controllers;
 /// <summary>Đăng ký, đăng nhập, làm mới token, đăng xuất (UC01, UC02).</summary>
 [ApiController]
 [Route("api/xac-thuc")]
-public class XacThucController(
-    IAuthService authService,
-    IEmailService emailService,
-    IWebHostEnvironment env) : ControllerBase
+public class XacThucController(IAuthService authService) : ControllerBase
 {
     private const string TenCookie = "refreshToken";
     private const string DuongDanCookie = "/api/xac-thuc";
 
     /// <summary>Đăng ký tài khoản khách hàng.</summary>
     [HttpPost("dang-ky")]
+    [EnableRateLimiting("dang-ky")]
     [ProducesResponseType<NguoiDungDto>(StatusCodes.Status201Created)]
     public async Task<ActionResult<NguoiDungDto>> DangKy(DangKyRequest yeuCau, CancellationToken ct)
     {
@@ -28,6 +28,7 @@ public class XacThucController(
 
     /// <summary>Đăng nhập: trả access token, refresh token nằm trong cookie HttpOnly.</summary>
     [HttpPost("dang-nhap")]
+    [EnableRateLimiting("dang-nhap")]
     public async Task<ActionResult<DangNhapResponse>> DangNhap(DangNhapRequest yeuCau, CancellationToken ct)
     {
         var ketQua = await authService.DangNhapAsync(yeuCau, ct);
@@ -62,19 +63,22 @@ public class XacThucController(
         return NoContent();
     }
 
-    /// <summary>[Chỉ Development, Admin] Gửi email thử để kiểm tra cấu hình SMTP. Xóa trước khi chốt v1.0.</summary>
-    [HttpPost("thu-email")]
-    [Authorize(Roles = TenVaiTro.Admin)]
-    public async Task<IActionResult> ThuEmail(GuiEmailThuRequest yeuCau, CancellationToken ct)
+    /// <summary>Gửi email đặt lại mật khẩu. Luôn trả 200 với cùng thông báo, kể cả khi email không tồn tại.</summary>
+    [HttpPost("quen-mat-khau")]
+    [EnableRateLimiting("quen-mat-khau")]
+    public async Task<IActionResult> QuenMatKhau(QuenMatKhauRequest yeuCau, CancellationToken ct)
     {
-        if (!env.IsDevelopment()) return NotFound();
+        await authService.QuenMatKhauAsync(yeuCau.Email, ct);
+        return Ok(new { thongBao = "Nếu email tồn tại trong hệ thống, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. Vui lòng kiểm tra hộp thư." });
+    }
 
-        var thanhCong = await emailService.GuiAsync(yeuCau.Den, "[Sân bóng TH] Email thử",
-            "<p>Xin chào,</p><p>Đây là email thử từ hệ thống quản lý sân bóng. Cấu hình SMTP hoạt động tốt.</p>", ct);
-
-        return thanhCong
-            ? Ok(new { thongBao = $"Đã gửi email tới {yeuCau.Den}" })
-            : Problem(title: "Gửi email thất bại – xem log của API", statusCode: StatusCodes.Status502BadGateway);
+    /// <summary>Đặt mật khẩu mới bằng mã trong email.</summary>
+    [HttpPost("dat-lai-mat-khau")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DatLaiMatKhau(DatLaiMatKhauRequest yeuCau, CancellationToken ct)
+    {
+        await authService.DatLaiMatKhauAsync(yeuCau, ct);
+        return NoContent();
     }
 
     private void GhiCookie(string token, DateTime hetHan)

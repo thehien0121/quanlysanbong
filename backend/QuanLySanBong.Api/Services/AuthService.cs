@@ -3,9 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using QuanLySanBong.Api.Common;
 using QuanLySanBong.Api.Data;
+using QuanLySanBong.Api.Models.Dtos.TaiKhoan;
 using QuanLySanBong.Api.Models.Dtos.XacThuc;
 using QuanLySanBong.Api.Models.Entities;
 using QuanLySanBong.Api.Options;
+using QuanLySanBong.Api.Services.Email;
+using QuanLySanBong.Api.Services.Email.MauEmail;
+using Microsoft.AspNetCore.WebUtilities;
+using System.Text;
 
 namespace QuanLySanBong.Api.Services;
 
@@ -16,6 +21,11 @@ public interface IAuthService
     Task<KetQuaDangNhap> LamMoiTokenAsync(string? refreshToken, CancellationToken ct = default);
     Task DangXuatAsync(string? refreshToken, CancellationToken ct = default);
     Task<NguoiDungDto> LayThongTinAsync(int nguoiDungId, CancellationToken ct = default);
+    Task QuenMatKhauAsync(string email, CancellationToken ct = default);
+    Task DatLaiMatKhauAsync(DatLaiMatKhauRequest yeuCau, CancellationToken ct = default);
+    Task<NguoiDungDto> CapNhatHoSoAsync(int nguoiDungId, CapNhatHoSoRequest yeuCau, CancellationToken ct = default);
+    Task DoiMatKhauAsync(int nguoiDungId, DoiMatKhauRequest yeuCau, CancellationToken ct = default);
+    Task ThuHoiTatCaPhienAsync(int nguoiDungId, CancellationToken ct = default);
 }
 
 public class AuthService(
@@ -23,6 +33,10 @@ public class AuthService(
     UserManager<NguoiDung> userManager,
     ITokenService tokenService,
     IOptions<JwtOptions> jwtOptions,
+    IDongHo dongHo,
+    IHangDoiEmail hangDoiEmail,
+    IConfiguration config,
+    IHostEnvironment env,
     ILogger<AuthService> logger) : IAuthService
 {
     private const string ThongBaoSaiThongTin = "Email hoặc mật khẩu không đúng";
@@ -50,7 +64,7 @@ public class AuthService(
             Email = email,
             HoTen = yeuCau.HoTen.Trim(),
             PhoneNumber = yeuCau.SoDienThoai,
-            NgayTao = DateTime.Now,
+            NgayTao = dongHo.BayGio,
         };
 
         var ketQua = await userManager.CreateAsync(nguoiDung, yeuCau.MatKhau);
@@ -111,7 +125,7 @@ public class AuthService(
             .FirstOrDefaultAsync(t => t.TokenHash == hash, ct)
             ?? throw new ChuaXacThucException("Phiên đăng nhập không hợp lệ");
 
-        var bayGio = DateTime.Now;
+        var bayGio = dongHo.BayGio;
         if (banGhi.ThuHoiLuc is not null)
         {
             // Token đã thu hồi bị dùng lại → có thể bị đánh cắp: thu hồi toàn bộ phiên của người dùng
@@ -138,7 +152,7 @@ public class AuthService(
         var banGhi = await db.RefreshToken.FirstOrDefaultAsync(t => t.TokenHash == hash && t.ThuHoiLuc == null, ct);
         if (banGhi is null) return;
 
-        banGhi.ThuHoiLuc = DateTime.Now;
+        banGhi.ThuHoiLuc = dongHo.BayGio;
         await db.SaveChangesAsync(ct);
     }
 
@@ -149,19 +163,106 @@ public class AuthService(
         return await TaoDtoAsync(nguoiDung);
     }
 
+    /// <summary>Gửi email đặt lại mật khẩu. Luôn trả về như nhau để không lộ email nào đã đăng ký (TK1).</summary>
+    public async Task QuenMatKhauAsync(string email, CancellationToken ct = default)
+    {
+        var nguoiDung = await userManager.FindByEmailAsync(email.Trim());
+        if (nguoiDung is null || await userManager.IsLockedOutAsync(nguoiDung)) return;
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(nguoiDung);
+        var maHoa = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var goc = (config["FrontendUrl"] ?? "http://localhost:5173").TrimEnd('/');
+        var lienKet = $"{goc}/dat-lai-mat-khau?email={Uri.EscapeDataString(nguoiDung.Email!)}&token={maHoa}";
+
+        if (env.IsDevelopment()) // tiện kiểm thử khi chưa có hộp thư thật; KHÔNG ghi ở môi trường khác
+            logger.LogInformation("[DEV] Liên kết đặt lại mật khẩu của {Email}: {LienKet}", nguoiDung.Email, lienKet);
+
+        hangDoiEmail.Them(nguoiDung.Email!, MauDatLaiMatKhau.TieuDe, MauDatLaiMatKhau.NoiDung(nguoiDung.HoTen, lienKet));
+    }
+
+    public async Task DatLaiMatKhauAsync(DatLaiMatKhauRequest yeuCau, CancellationToken ct = default)
+    {
+        const string LienKetHong = "Liên kết không hợp lệ hoặc đã hết hạn";
+        var nguoiDung = await userManager.FindByEmailAsync(yeuCau.Email.Trim())
+            ?? throw new LoiNghiepVuException(LienKetHong);
+
+        string token;
+        try
+        {
+            token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(yeuCau.Token));
+        }
+        catch (FormatException)
+        {
+            throw new LoiNghiepVuException(LienKetHong);
+        }
+
+        var ketQua = await userManager.ResetPasswordAsync(nguoiDung, token, yeuCau.MatKhauMoi);
+        if (!ketQua.Succeeded) throw new LoiNghiepVuException(DichLoiIdentity(ketQua.Errors));
+
+        await userManager.ResetAccessFailedCountAsync(nguoiDung);
+        await ThuHoiTatCaPhienAsync(nguoiDung.Id, ct); // TK3
+    }
+
+    public async Task<NguoiDungDto> CapNhatHoSoAsync(int nguoiDungId, CapNhatHoSoRequest yeuCau, CancellationToken ct = default)
+    {
+        var nguoiDung = await userManager.FindByIdAsync(nguoiDungId.ToString())
+            ?? throw new KhongTimThayException("Không tìm thấy tài khoản");
+        var sdt = yeuCau.SoDienThoai.Trim();
+
+        // TK4: SĐT duy nhất giữa các tài khoản và các khách hàng
+        var trungTaiKhoan = await userManager.Users.AnyAsync(u => u.PhoneNumber == sdt && u.Id != nguoiDungId, ct);
+        var trungKhach = await db.KhachHang.AnyAsync(k => k.SoDienThoai == sdt && k.NguoiDungId != nguoiDungId, ct);
+        if (trungTaiKhoan || trungKhach) throw new XungDotException("Số điện thoại đã được sử dụng");
+
+        await using var giaoDich = await db.Database.BeginTransactionAsync(ct);
+        nguoiDung.HoTen = yeuCau.HoTen.Trim();
+        nguoiDung.PhoneNumber = sdt;
+        var ketQua = await userManager.UpdateAsync(nguoiDung);
+        if (!ketQua.Succeeded) throw new LoiNghiepVuException(DichLoiIdentity(ketQua.Errors));
+
+        var khachHang = await db.KhachHang.FirstOrDefaultAsync(k => k.NguoiDungId == nguoiDungId, ct);
+        if (khachHang is not null)
+        {
+            khachHang.HoTen = nguoiDung.HoTen;
+            khachHang.SoDienThoai = sdt;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.LaTrungKhoa())
+        {
+            throw new XungDotException("Số điện thoại đã được sử dụng");
+        }
+        await giaoDich.CommitAsync(ct);
+        return await TaoDtoAsync(nguoiDung);
+    }
+
+    public async Task DoiMatKhauAsync(int nguoiDungId, DoiMatKhauRequest yeuCau, CancellationToken ct = default)
+    {
+        var nguoiDung = await userManager.FindByIdAsync(nguoiDungId.ToString())
+            ?? throw new KhongTimThayException("Không tìm thấy tài khoản");
+        var ketQua = await userManager.ChangePasswordAsync(nguoiDung, yeuCau.MatKhauHienTai, yeuCau.MatKhauMoi);
+        if (!ketQua.Succeeded) throw new LoiNghiepVuException(DichLoiIdentity(ketQua.Errors));
+        await ThuHoiTatCaPhienAsync(nguoiDungId, ct); // TK3
+    }
+
+    public Task ThuHoiTatCaPhienAsync(int nguoiDungId, CancellationToken ct = default) => ThuHoiTatCaAsync(nguoiDungId, ct);
+
     private async Task<KetQuaDangNhap> CapTokenAsync(NguoiDung nguoiDung, CancellationToken ct)
     {
         var vaiTros = (await userManager.GetRolesAsync(nguoiDung)).ToList();
         var (accessToken, hetHan) = tokenService.TaoAccessToken(nguoiDung, vaiTros);
 
         var refreshToken = tokenService.TaoRefreshToken();
-        var refreshHetHan = DateTime.Now.AddDays(_jwt.RefreshTokenNgay);
+        var refreshHetHan = dongHo.BayGio.AddDays(_jwt.RefreshTokenNgay);
         db.RefreshToken.Add(new RefreshToken
         {
             NguoiDungId = nguoiDung.Id,
             TokenHash = tokenService.BamToken(refreshToken),
             HetHan = refreshHetHan,
-            NgayTao = DateTime.Now,
+            NgayTao = dongHo.BayGio,
         });
         await db.SaveChangesAsync(ct);
 
@@ -172,7 +273,7 @@ public class AuthService(
 
     private async Task ThuHoiTatCaAsync(int nguoiDungId, CancellationToken ct)
     {
-        var bayGio = DateTime.Now;
+        var bayGio = dongHo.BayGio;
         await db.RefreshToken
             .Where(t => t.NguoiDungId == nguoiDungId && t.ThuHoiLuc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ThuHoiLuc, bayGio), ct);
@@ -186,7 +287,7 @@ public class AuthService(
     }
 
     /// <summary>Chuyển mã lỗi Identity sang tiếng Việt.</summary>
-    private static string DichLoiIdentity(IEnumerable<IdentityError> loi)
+    internal static string DichLoiIdentity(IEnumerable<IdentityError> loi)
     {
         var thongBao = loi.Select(e => e.Code switch
         {
@@ -195,6 +296,8 @@ public class AuthService(
             "PasswordTooShort" => "Mật khẩu tối thiểu 8 ký tự",
             "PasswordRequiresDigit" => "Mật khẩu phải có ít nhất một chữ số",
             "PasswordRequiresLower" => "Mật khẩu phải có ít nhất một chữ cái thường",
+            "PasswordMismatch" => "Mật khẩu hiện tại không đúng",
+            "InvalidToken" => "Liên kết không hợp lệ hoặc đã hết hạn",
             _ => e.Description,
         }).Distinct();
         return string.Join(". ", thongBao);

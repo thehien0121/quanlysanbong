@@ -53,7 +53,11 @@ export function DangNhap() {
       <h1 className="text-2xl font-bold text-slate-900">Đăng nhập</h1>
       <p className="mt-1 text-sm text-slate-500">Đăng nhập để đặt sân và theo dõi đơn của bạn.</p>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200"
+      >
         {params.get('dangKy') === 'thanhCong' && (
           <ThongBao loai="thanhCong">Đăng ký thành công! Mời bạn đăng nhập.</ThongBao>
         )}
@@ -67,6 +71,11 @@ export function DangNhap() {
           loi={errors.matKhau?.message}
           {...register('matKhau')}
         />
+        <div className="text-right">
+          <Link to="/quen-mat-khau" className="text-sm font-medium text-brand-700 hover:underline">
+            Quên mật khẩu?
+          </Link>
+        </div>
         <Button type="submit" dangXuLy={isSubmitting} className="w-full">
           Đăng nhập
         </Button>

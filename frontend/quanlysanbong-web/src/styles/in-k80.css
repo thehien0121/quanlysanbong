@@ -1,0 +1,38 @@
+/* Hóa đơn khổ K80 (80 mm). Màn hình: tờ giấy giữa trang; in: chỉ vùng .vung-in. */
+.vung-in {
+  width: 80mm;
+  background: #fff;
+  color: #000;
+  font:
+    12px/1.45 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    monospace;
+}
+
+@page {
+  size: 80mm auto;
+  margin: 3mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .vung-in,
+  .vung-in * {
+    visibility: visible;
+  }
+  .vung-in {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 74mm;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

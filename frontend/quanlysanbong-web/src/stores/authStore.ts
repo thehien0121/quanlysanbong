@@ -13,6 +13,7 @@ interface AuthState {
 
   datPhien: (duLieu: DangNhapResponse) => void
   xoaPhien: () => void
+  capNhatNguoiDung: (nguoiDung: NguoiDung) => void
   danhDauDaKhoiTao: () => void
   coVaiTro: (...vaiTro: VaiTro[]) => boolean
 }
@@ -24,6 +25,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   datPhien: (duLieu) => set({ accessToken: duLieu.accessToken, nguoiDung: duLieu.nguoiDung }),
   xoaPhien: () => set({ accessToken: null, nguoiDung: null }),
+  capNhatNguoiDung: (nguoiDung) => set({ nguoiDung }),
   danhDauDaKhoiTao: () => set({ daKhoiTao: true }),
   coVaiTro: (...vaiTro) => {
     const cuaToi = get().nguoiDung?.vaiTro ?? []

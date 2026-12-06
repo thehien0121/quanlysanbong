@@ -6,7 +6,10 @@ function TrangLoi({ ma, tieuDe, moTa }: { ma: string; tieuDe: string; moTa: stri
       <p className="text-5xl font-bold text-brand-600">{ma}</p>
       <h1 className="mt-4 text-2xl font-bold text-slate-900">{tieuDe}</h1>
       <p className="mt-2 text-slate-500">{moTa}</p>
-      <Link to="/" className="mt-8 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+      <Link
+        to="/"
+        className="mt-8 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+      >
         Về trang chủ
       </Link>
     </div>
